@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SonicSonar · Gesture Training</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --cyan: #00e5ff; --bg: #050810; --panel: rgba(12,20,34,.86); --line: rgba(0,229,255,.22); --dim: #7d92ad; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 40%, #0b1a2e 0%, var(--bg) 70%);
+    color: #e8f4ff; font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+    min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px;
+    overflow-x: hidden;
+  }
+  .ring { position: fixed; left: 50%; top: 42%; width: 780px; height: 780px; margin: -390px 0 0 -390px;
+    border-radius: 50%; border: 1px solid rgba(0,229,255,.10); animation: pulse 4s ease-out infinite; pointer-events: none; }
+  .ring.r2 { animation-delay: 1.3s; } .ring.r3 { animation-delay: 2.6s; }
+  @keyframes pulse { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+  .card { position: relative; width: min(720px, 100%); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 20px; padding: 28px 30px 24px; box-shadow: 0 0 60px rgba(0,229,255,.08), 0 20px 60px rgba(0,0,0,.5);
+    backdrop-filter: blur(6px); }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: .14em; color: var(--cyan);
+    text-transform: uppercase; font-weight: 700; }
+  .brand .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .title { font-size: 26px; font-weight: 800; margin: 14px 0 4px; letter-spacing: .01em; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 18px; }
+  .progress { display: flex; gap: 6px; margin-bottom: 20px; }
+  .seg { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,.08); transition: background .3s, box-shadow .3s; }
+  .seg.on { background: var(--cyan); box-shadow: 0 0 10px rgba(0,229,255,.6); }
+  .stage { text-align: center; padding: 26px 16px 22px; border: 1px dashed rgba(0,229,255,.25); border-radius: 14px;
+    background: rgba(0,229,255,.03); margin-bottom: 18px; min-height: 190px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; }
+  .gicon { font-size: 56px; line-height: 1; animation: float 2.6s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(0,229,255,.35)); }
+  @keyframes float { 50% { transform: translateY(-10px); } }
+  .gname { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 24px; font-weight: 800; color: var(--cyan); letter-spacing: .06em; }
+  .ginst { color: #c9dcee; font-size: 15px; max-width: 460px; }
+  .counter { font-size: 12px; color: var(--dim); letter-spacing: .2em; text-transform: uppercase; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .step { font-size: 11px; padding: 8px 6px; border-radius: 9px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+    color: var(--dim); text-align: center; line-height: 1.35; transition: all .25s; }
+  .step.cur { border-color: var(--cyan); color: #fff; box-shadow: 0 0 14px rgba(0,229,255,.2); }
+  .step.done { background: rgba(0,229,255,.14); border-color: rgba(0,229,255,.4); color: var(--cyan); }
+  .step.done::before { content: "✓ "; font-weight: 800; }
+  .log { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--dim); background: rgba(0,0,0,.3);
+    border-radius: 10px; padding: 10px 12px; height: 64px; overflow-y: auto; line-height: 1.7; }
+  .log b { color: var(--cyan); }
+  .btn { width: 100%; border: none; cursor: pointer; font-size: 17px; font-weight: 800; letter-spacing: .08em;
+    padding: 15px; border-radius: 13px; color: #04121c; background: linear-gradient(135deg, #00e5ff, #66f0ff);
+    box-shadow: 0 0 26px rgba(0,229,255,.35); transition: transform .12s, box-shadow .2s; margin-top: 14px; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 0 36px rgba(0,229,255,.55); }
+  .btn.ghost { background: transparent; color: var(--cyan); border: 1px solid var(--cyan); box-shadow: none; font-size: 13px; padding: 10px; }
+  .overlay { position: absolute; inset: 0; border-radius: 20px; background: rgba(3,7,14,.92); backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; z-index: 5; }
+  .overlay h2 { font-size: 30px; font-weight: 800; letter-spacing: .04em; }
+  .overlay p { color: var(--dim); font-size: 14px; max-width: 440px; line-height: 1.6; }
+  .overlay.hidden, .hidden { display: none !important; }
+  .win { text-align: center; }
+  .win h2 { font-size: 30px; color: var(--cyan); text-shadow: 0 0 30px rgba(0,229,255,.5); }
+  .confetti { position: fixed; width: 10px; height: 10px; border-radius: 2px; pointer-events: none; animation: fall 2.4s linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: 0; } }
+  .err { color: #ff7b7b; font-size: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+
+<div class="card">
+  <div class="brand"><span class="dot"></span> SonicSonar · Gesture Training</div>
+
+  <div id="intro">
+    <div class="title">Train your touchless control</div>
+    <div class="sub">8 real-gesture checkpoints · the daemon is listening to your ultrasonic sonar right now.</div>
+    <button class="btn" id="startBtn">▶ PRESS START</button>
+    <div class="err" id="connErr"></div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="title">Control Checkpoints</div>
+    <div class="sub">Hand 8–35 cm above your keyboard · speaker volume 60–80% · move slowly at first.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage">
+      <div class="counter" id="counter"></div>
+      <div class="gicon" id="gicon">👋</div>
+      <div class="gname" id="gname">READY</div>
+      <div class="ginst" id="ginst">Press START to begin.</div>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="log" id="log">awaiting gestures…</div>
+    <button class="btn ghost" id="againBtn">↺ Practice again</button>
+  </div>
+
+  <div id="win" class="overlay hidden">
+    <div class="win">
+      <h2>ALL CHECKPOINTS PASSED 🎉</h2>
+      <p>Your sonar control is trained. Now run <b style="color:var(--cyan)">./sonicsonar.sh</b> with a real profile and control your Mac — no touchpad needed.</p>
+    </div>
+    <button class="btn" id="againBtn2">↺ Practice again</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var WS_PORT = "__WS_PORT__";
+  var GESTURES = {
+    PUSH: { icon: "👉", name: "PUSH" },
+    PULL: { icon: "✋", name: "PULL" },
+    SWIPE_NEXT: { icon: "➡️", name: "SWIPE →" },
+    SWIPE_PREV: { icon: "⬅️", name: "SWIPE ←" },
+    AIR_TAP: { icon: "✌️", name: "AIR-TAP" }
+  };
+  var TOTAL = 8;
+  var STEP_LABELS = [
+    "Push toward keyboard", "Pull away", "Swipe ←→", "Swipe →←",
+    "Flick tap", "Swipe again", "Reverse swipe", "Final flick"
+  ];
+  var started = false, complete = false, logs = [];
+  var ws = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function buildSteps() {
+    var html = "";
+    for (var i = 0; i < TOTAL; i++) {
+      html += '<div class="step" id="st' + (i + 1) + '">' + STEP_LABELS[i] + '</div>';
+    }
+    $("steps").innerHTML = html;
+    var p = "";
+    for (var j = 0; j < TOTAL; j++) p += '<div class="seg" id="pg' + (j + 1) + '"></div>';
+    $("progress").innerHTML = p;
+  }
+
+  function logGesture(g) {
+    var line = '<b>' + g.type + '</b> · Δf ' + (g.dopplerShiftHz >= 0 ? "+" : "") + g.dopplerShiftHz.toFixed(0) +
+      ' Hz · v ' + (g.peakVelocityMps >= 0 ? "+" : "") + g.peakVelocityMps.toFixed(2) + ' m/s';
+    logs.unshift(line);
+    if (logs.length > 4) logs.pop();
+    $("log").innerHTML = logs.join("<br>") || "awaiting gestures…";
+  }
+
+  function render(s) {
+    if (s.complete) {
+      complete = true;
+      showWin();
+      return;
+    }
+    var stepIdx = Math.max(0, Math.min(TOTAL - 1, (s.step || 1) - 1));
+    var gi = GESTURES[s.required] || { icon: "🎯", name: s.required || "READY" };
+    $("gicon").textContent = gi.icon;
+    $("gname").textContent = gi.name;
+    $("ginst").textContent = s.label || "";
+    $("counter").textContent = (s.step || 1) + " / " + TOTAL + " checkpoints";
+    for (var i = 1; i <= TOTAL; i++) {
+      var el = $("st" + i), pe = $("pg" + i);
+      el.className = "step" + (i <= s.step ? " done" : (i === s.step + 1 ? " cur" : ""));
+      pe.className = "seg" + (i <= s.step ? " on" : "");
+    }
+  }
+
+  function showWin() {
+    $("game").classList.add("hidden");
+    $("win").classList.remove("hidden");
+    for (var k = 0; k < 40; k++) {
+      var c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = ["#00e5ff", "#7c5cff", "#ff5ca8", "#ffd166"][k % 4];
+      c.style.animationDelay = (Math.random() * 0.9) + "s";
+      document.body.appendChild(c);
+      (function (n) { setTimeout(function () { n.remove(); }, 2600); })(c);
+    }
+  }
+
+  function hideOverlays() {
+    $("intro").classList.add("hidden");
+    $("win").classList.add("hidden");
+    $("game").classList.remove("hidden");
+  }
+
+  function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+  function connect() {
+    ws = new WebSocket("ws://" + location.hostname + ":" + WS_PORT);
+    ws.onopen = function () { $("connErr").textContent = ""; };
+    ws.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.type === "gesture") logGesture(m.gesture);
+      if (m.type === "tutorial") render(m);
+    };
+    ws.onclose = function () {
+      $("connErr").textContent = "Reconnecting to daemon…";
+      setTimeout(connect, 1500);
+    };
+    ws.onerror = function () { $("connErr").textContent = "Can't reach the daemon — is ./sonicsonar.sh tutorial running?"; };
+  }
+
+  function start() {
+    started = true;
+    send({ type: "tutorial_start" });
+    hideOverlays();
+  }
+  function again() {
+    complete = false;
+    send({ type: "tutorial_reset" });
+    hideOverlays();
+  }
+
+  buildSteps();
+  $("startBtn").addEventListener("click", start);
+  $("againBtn").addEventListener("click", again);
+  $("againBtn2").addEventListener("click", again);
+  connect();
+})();
+</script>
+</body>
+</html>

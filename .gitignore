@@ -1,0 +1,31 @@
+# ---- Dependencies & build output ----
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# ---- Deploy artifacts (source archives are rebuilt, not committed) ----
+deploy/*.tar.gz
+
+# ---- Env & secrets ----
+.env
+.env.local
+.env*.local
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# ---- Misc ----
+*.log
